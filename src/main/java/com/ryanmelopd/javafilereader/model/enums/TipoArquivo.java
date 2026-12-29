@@ -1,5 +1,7 @@
 package com.ryanmelopd.javafilereader.model.enums;
 
+import com.ryanmelopd.javafilereader.exception.FormatoNaoSuportadoException;
+
 import java.util.Locale;
 
 public enum TipoArquivo {
