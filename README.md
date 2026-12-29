@@ -1,198 +1,107 @@
-# ☕ Java File Reader
+# Java File Reader
 
-Aplicação desenvolvida em Java para leitura e interpretação dinâmica de arquivos de texto (TXT).
+API REST em Spring Boot que recebe arquivos TXT ou CSV e devolve os registros em JSON.
 
-O projeto permite carregar arquivos TXT locais ou disponibilizados através de uma URL, interpretar seus dados e organizá-los de forma dinâmica utilizando Collections, Generics e Stream API.
+Os atributos são definidos pela primeira linha do arquivo, então a mesma API interpreta conjuntos de dados diferentes sem precisar de uma classe específica para cada um.
 
-> 📄 **Formato suportado:** TXT
+## Tecnologias
 
----
+- Java 21
+- Spring Boot 4
+- Apache Commons CSV
+- Lombok
+- Maven
+- JUnit e MockMvc
 
-## 📌 Sobre o projeto
+## Como executar
 
-O Java File Reader foi criado como um projeto de prática para aplicar conceitos de Java em uma aplicação que trabalha com dados de diferentes estruturas.
+É necessário ter o Java 21 e o Maven instalados.
 
-A aplicação não depende de um modelo específico de dados. Os atributos são obtidos diretamente da primeira linha do arquivo, permitindo que diferentes conjuntos de informações sejam interpretados sem a necessidade de criar uma classe específica para cada tipo de registro.
-
-Por exemplo, o mesmo leitor pode interpretar:
-
-```
-nome;idade;cidade
-Ryan;19;Londrina
-Lucas;24;Curitiba
-```
-
-ou:
-
-```
-produto;preco;categoria
-Mouse;150;Periférico
-Teclado;300;Periférico
+```bash
+git clone https://github.com/ryanmelopd/java-file-reader.git
+cd java-file-reader
+mvn spring-boot:run
 ```
 
-sem alterar o código responsável pela interpretação.
+A aplicação fica disponível em `http://localhost:8080`.
 
----
+## Uso
 
-## ⚙️ Funcionalidades
+`POST /api/arquivos`, com o corpo em `multipart/form-data` e o arquivo no campo `arquivo`.
 
-- 📄 Leitura de arquivos TXT locais
-- 🌐 Leitura de arquivos TXT através de URL
-- 🔄 Interpretação dinâmica dos atributos
-- 📚 Utilização de Collections e Generics
-- 🔀 Utilização da Stream API
-- 🗂️ Organização dos registros utilizando `List<Map<String, String>>`
-- 🖥️ Exibição dos dados de forma organizada
+```bash
+curl -F "arquivo=@data/infos.txt" http://localhost:8080/api/arquivos
+```
 
----
-
-## 📄 Formato do arquivo
-
-O arquivo deve ser um **TXT** e seguir um formato definido.
-
-A primeira linha deve conter os nomes dos atributos, utilizando `;` como separador.
-
-Cada linha seguinte representa um registro.
+No Postman, selecione **Body > form-data**, crie a chave `arquivo` com o tipo **File** e escolha o arquivo.
 
 ### Exemplo
 
-```
-id;nome;idade;cidade;linguagem
-1;Ryan;19;Londrina;Java
-2;Lucas;24;Curitiba;Python
-3;Ana;22;Maringá;Java
-```
-
-O `;` é utilizado como delimitador entre os campos.
-
-### Regras
-
-Para que o arquivo seja interpretado corretamente:
-
-1. O arquivo deve estar no formato TXT.
-2. A primeira linha deve conter os atributos.
-3. Os atributos devem ser separados por `;`.
-4. Cada registro deve estar em uma nova linha.
-5. A quantidade de valores deve corresponder à quantidade de atributos.
-
----
-
-## 🗂️ Estrutura dos dados
-
-Após a leitura, os registros são representados utilizando:
+Arquivo enviado (`pessoas.txt`):
 
 ```
-List<Map<String, String>>
+id;nome;idade;cidade
+1;Ryan;19;Londrina
+2;Lucas;24;Curitiba
 ```
 
-Por exemplo:
+Resposta (`200 OK`):
 
-```
-{id=1, nome=Ryan, idade=19, cidade=Londrina, linguagem=Java}
-{id=2, nome=Lucas, idade=24, cidade=Curitiba, linguagem=Python}
-```
-
-Cada `Map` representa um registro, enquanto:
-
-- A chave representa o nome do atributo.
-- O valor representa o dado correspondente.
-
-Essa abordagem permite trabalhar com uma quantidade variável de atributos sem precisar definir previamente uma classe para representar os dados.
-
----
-
-## 🌐 Leitura através de URL
-
-Além de arquivos locais, o projeto permite fornecer uma URL contendo o conteúdo do arquivo TXT.
-
-Exemplo:
-
-```
-https://exemplo.com/arquivo.txt
+```json
+{
+  "nomeArquivo": "pessoas.txt",
+  "totalRegistros": 2,
+  "registros": [
+    { "id": "1", "nome": "Ryan", "idade": "19", "cidade": "Londrina" },
+    { "id": "2", "nome": "Lucas", "idade": "24", "cidade": "Curitiba" }
+  ]
+}
 ```
 
-A aplicação realiza uma requisição HTTP, obtém o conteúdo e o envia para o mesmo processo de interpretação utilizado nos arquivos locais.
+## Regras dos arquivos
 
-Dessa forma, independentemente da origem do arquivo, o resultado final mantém a mesma estrutura.
+- A extensão deve ser `.txt` ou `.csv`.
+- A primeira linha contém os nomes dos atributos.
+- Arquivos `.txt` usam `;` como separador.
+- Arquivos `.csv` usam `;` se o cabeçalho tiver esse caractere. Caso contrário, usam `,`.
+- Valores que contêm o separador devem estar entre aspas, como `"Londrina, PR"`.
+- Cada registro deve ter a mesma quantidade de valores do cabeçalho.
+- A codificação esperada é UTF-8 e o tamanho máximo é 2 MB.
+- Todos os valores são devolvidos como texto.
 
----
+## Erros
 
-## 🖥️ Exemplo de execução
+| Status | Situação |
+|---|---|
+| 400 | Formato não suportado, arquivo vazio, conteúdo inválido ou arquivo não enviado |
+| 413 | Arquivo maior que 2 MB |
 
-Ao iniciar a aplicação:
+Formato da resposta:
 
-```
-====== JAVA FILE READER ======
-Como deseja fornecer o arquivo?
-1 - Arquivo local
-2 - URL
-Insira sua opção:
-```
-
-Após fornecer o arquivo, os dados são apresentados de forma organizada:
-
-```
-========== INFORMAÇÕES ==========
-
----------------------------------
-id: 1
-nome: Ryan
-idade: 19
-cidade: Londrina
-linguagem: Java
-
----------------------------------
-id: 2
-nome: Lucas
-idade: 24
-cidade: Curitiba
-linguagem: Python
-
-=================================
+```json
+{
+  "status": 400,
+  "mensagem": "O arquivo está vazio."
+}
 ```
 
----
-
-## 📁 Estrutura do projeto
+## Estrutura do projeto
 
 ```
-java-file-reader/
-├── data/
-│   └── infos
-├── src/
-│   ├── fileReader/
-│   │   ├── LeitorArquivo.java
-│   │   └── LeitorTXT.java
-│   ├── source/
-│   │   └── FonteURL.java
-│   └── Main.java
-└── README.md
+src/main/java/com/ryanmelopd/javafilereader/
+├── controller/   ArquivoController
+├── service/      ArquivoService
+├── model/        Registro e enums/TipoArquivo
+├── dto/          ArquivoRespostaDto, ErroResposta
+├── exception/    exceções e GlobalExceptionHandler
+└── LeitorArquivosApplication
 ```
 
----
+## Testes
 
-## 🛠️ Tecnologias e conceitos
+```bash
+mvn test
+```
 
-### Linguagem
-
-- Java
-
-### Principais recursos utilizados
-
-- Java Collections
-- Generics
-- Stream API
-- `List`
-- `Map`
-- `LinkedHashMap`
-- `Files`
-- `Path`
-- `HttpClient`
-- `HttpRequest`
-- `HttpResponse`
-
----
-
-## 🎯 Objetivo
-
-O principal objetivo do projeto é colocar em prática conceitos de Java e desenvolvimento de software, explorando principalmente Collections, Generics, Stream API, manipulação de arquivos e comunicação HTTP.
+- `ArquivoServiceTest`: leitura e validação dos arquivos.
+- `ArquivoControllerTest`: requisições e respostas da API.
