@@ -1,4 +1,4 @@
-package java.com.ryanmelopd.javafilereader;
+package com.ryanmelopd.javafilereader;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
